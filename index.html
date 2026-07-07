@@ -1,0 +1,624 @@
+<title>Threshold — Find Your Next Challenge</title>
+<style>
+  :root {
+    --sky: #ffffff;
+    --cloud: #ffffff;
+    --ink: #33394a;
+    --ink-dim: #6b7280;
+    --coral: #ff7a59;
+    --butter: #ffc857;
+    --peri: #8fa8e8;
+    --rule: color-mix(in srgb, var(--peri) 30%, transparent);
+    --shadow: rgba(51, 57, 74, 0.1);
+    --av-1: #ffb6a3; --av-2: #ffd98a; --av-3: #aec3f2; --av-4: #9fe0cb; --av-5: #d6b8f5;
+
+    --font-display: "Trebuchet MS", "Trebuchet-ms", ui-sans-serif, sans-serif;
+    --font-body: Candara, Calibri, "Segoe UI", ui-sans-serif, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --sky: #1b2130; --cloud: #242b3d; --ink: #edeff5; --ink-dim: #a8b0c2;
+      --coral: #ff8f72; --butter: #ffd27a; --peri: #9fb6ee; --shadow: rgba(0, 0, 0, 0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --sky: #1b2130; --cloud: #242b3d; --ink: #edeff5; --ink-dim: #a8b0c2;
+    --coral: #ff8f72; --butter: #ffd27a; --peri: #9fb6ee; --shadow: rgba(0, 0, 0, 0.35);
+  }
+  :root[data-theme="light"] {
+    --sky: #ffffff; --cloud: #ffffff; --ink: #33394a; --ink-dim: #6b7280;
+    --coral: #ff7a59; --butter: #ffc857; --peri: #8fa8e8; --shadow: rgba(51, 57, 74, 0.1);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--sky); color: var(--ink); font-family: var(--font-body); }
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+  p { margin: 0; line-height: 1.6; }
+  button { font-family: inherit; }
+  :focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; border-radius: 4px; }
+
+  .eyebrow { font-family: var(--font-display); font-size: .78rem; letter-spacing: .08em; color: var(--peri); font-weight: bold; }
+  .card {
+    background: var(--cloud); border: 1px solid var(--rule); border-radius: 22px;
+    padding: 1.6rem; box-shadow: 0 6px 20px var(--shadow);
+  }
+  .btn {
+    font-family: var(--font-display); font-weight: bold; font-size: .95rem;
+    padding: .8rem 1.7rem; border-radius: 999px; border: none;
+    background: var(--coral); color: #fff; cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease;
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--coral) 45%, transparent);
+  }
+  .btn:hover { transform: translateY(-2px) scale(1.02); }
+  .btn.ghost { background: transparent; color: var(--coral); border: 2px solid var(--coral); box-shadow: none; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+  @media (prefers-reduced-motion: reduce) { .btn:hover { transform: none; } }
+
+  input[type="text"] {
+    font-family: var(--font-body); font-size: 1rem; background: var(--sky); color: var(--ink);
+    border: 2px solid var(--rule); border-radius: 14px; padding: .7rem .9rem; width: 100%;
+  }
+  input[type="text"]:focus { border-color: var(--coral); }
+  label { font-size: .85rem; color: var(--ink-dim); display: block; margin-bottom: .4rem; }
+
+  .tile-group { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .tile {
+    border: 2px solid var(--rule); background: var(--sky); color: var(--ink);
+    border-radius: 16px; padding: .8rem 1.1rem; cursor: pointer; font-size: .92rem;
+    text-align: left; font-family: var(--font-body);
+  }
+  .tile:hover { border-color: var(--peri); }
+  .tile.selected { border-color: var(--coral); background: color-mix(in srgb, var(--coral) 12%, var(--cloud)); font-weight: bold; }
+
+  /* ---- ambient blobs ---- */
+  .blob { position: absolute; border-radius: 50%; filter: blur(40px); opacity: .35; z-index: 0; animation: drift 26s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .blob { animation: none; } }
+  @keyframes drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(18px, -14px); } }
+
+  /* ---- gate ---- */
+  .center-stage { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; position: relative; overflow: hidden; }
+  .survey-card { max-width: 480px; width: 100%; position: relative; z-index: 1; }
+  .q { margin-top: 1.5rem; }
+  .q-label { font-family: var(--font-display); font-weight: bold; font-size: .98rem; margin-bottom: .6rem; display: block; }
+
+  /* ---- app shell ---- */
+  .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    padding: 1.5rem clamp(1rem, 4vw, 3rem) 1rem;
+  }
+  .brandline { display: flex; align-items: baseline; gap: .6rem; }
+  .brandline .mark { font-family: var(--font-display); font-weight: bold; font-size: 1.4rem; color: var(--coral); }
+  .brandline .sub { font-size: .82rem; color: var(--ink-dim); }
+  .pill-nav { display: flex; gap: .5rem; flex-wrap: wrap; padding: 0 clamp(1rem, 4vw, 3rem) 1rem; }
+  .pill {
+    font-family: var(--font-display); font-weight: bold; font-size: .85rem;
+    color: var(--ink); background: var(--cloud); border: 2px solid var(--rule);
+    padding: .6rem 1.2rem; border-radius: 999px; cursor: pointer;
+  }
+  .pill.active { background: var(--coral); border-color: var(--coral); color: #fff; }
+  .pill:hover:not(.active) { border-color: var(--peri); }
+
+  .stage { padding: clamp(1rem, 4vw, 2rem) clamp(1rem, 4vw, 3rem) clamp(2rem, 4vw, 3rem); max-width: 980px; width: 100%; margin: 0 auto; flex: 1; position: relative; z-index: 1; }
+  .view { display: none; }
+  .view.active { display: block; animation: rise .5s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .view.active { animation: none; } }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+  .stat .n { font-family: var(--font-mono); font-size: 1.8rem; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .stat .l { font-size: .72rem; color: var(--ink-dim); }
+
+  .trailhead-grid { display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; position: relative; }
+  @media (max-width: 640px) { .trailhead-grid { grid-template-columns: 1fr; } }
+
+  .chip {
+    font-family: var(--font-display); font-size: .7rem; font-weight: bold;
+    padding: .3em .7em; border-radius: 999px; background: color-mix(in srgb, var(--peri) 20%, var(--cloud)); color: var(--peri);
+  }
+
+  /* cohort map */
+  .map-wrap { display: flex; gap: 2rem; flex-wrap: wrap; align-items: flex-start; }
+  .cohort-map { position: relative; width: 280px; height: 280px; flex-shrink: 0; }
+  .ring { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border-radius: 50%; border: 2px dashed var(--rule); }
+  .ring-label { position: absolute; font-family: var(--font-mono); font-size: .62rem; color: var(--ink-dim); }
+  .dot {
+    position: absolute; width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: .68rem; font-weight: bold; color: var(--ink);
+    transform: translate(-50%, -50%); cursor: default; box-shadow: 0 3px 8px var(--shadow);
+  }
+  .dot.you { background: var(--coral); color: #fff; width: 42px; height: 42px; font-size: .74rem; z-index: 2; }
+  .roster-mini { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: .5rem; }
+  .roster-mini .row { display: flex; align-items: center; gap: .6rem; font-size: .9rem; padding: .5rem 0; border-bottom: 1px solid var(--rule); }
+  .roster-mini .mini-dot { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; font-size: .6rem; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: bold; }
+  .roster-mini .row span.dist { margin-left: auto; font-family: var(--font-mono); color: var(--ink-dim); font-size: .8rem; }
+
+  /* chat */
+  .chat-flow { display: flex; flex-direction: column; gap: .9rem; max-height: 460px; overflow-y: auto; padding-right: .3rem; }
+  .msg { max-width: 78%; display: flex; gap: .6rem; }
+  .msg.them { align-self: flex-start; }
+  .msg.you { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-avatar { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: .62rem; font-weight: bold; color: var(--ink); }
+  .msg-body { display: flex; flex-direction: column; }
+  .msg-bubble { border-radius: 16px; padding: .7rem 1rem; font-size: .92rem; }
+  .msg.them .msg-bubble { background: var(--sky); border: 1px solid var(--rule); border-top-left-radius: 4px; }
+  .msg.you .msg-bubble { background: color-mix(in srgb, var(--coral) 15%, var(--cloud)); border: 1px solid color-mix(in srgb, var(--coral) 35%, transparent); border-top-right-radius: 4px; }
+  .msg-name { font-family: var(--font-display); font-size: .68rem; font-weight: bold; color: var(--ink-dim); margin-bottom: .2rem; }
+  .msg.you .msg-name { text-align: right; }
+  .scout {
+    border: 2px dashed var(--butter); border-radius: 18px; padding: 1rem 1.15rem;
+    background: color-mix(in srgb, var(--butter) 14%, var(--cloud)); align-self: stretch; max-width: 100%;
+  }
+  .scout .msg-name { color: color-mix(in srgb, var(--butter) 70%, var(--ink)); }
+  .rsvp-btn {
+    margin-top: .6rem; font-family: var(--font-display); font-size: .78rem; font-weight: bold;
+    border: 2px solid var(--butter); background: transparent; color: var(--ink);
+    border-radius: 999px; padding: .4rem 1rem; cursor: pointer;
+  }
+  .rsvp-btn.joined { background: var(--butter); border-color: var(--butter); }
+  .composer { display: flex; gap: .6rem; margin-top: 1.1rem; }
+  .composer input { flex: 1; }
+
+  /* waypoints */
+  .trail-line { position: relative; height: 6px; background: var(--rule); border-radius: 999px; margin: 2.5rem 0 1.5rem; }
+  .trail-fill { position: absolute; top: 0; left: 0; height: 100%; background: var(--coral); border-radius: 999px; }
+  .trail-marks { position: relative; }
+  .trail-mark { position: absolute; top: -8px; transform: translateX(-50%); text-align: center; }
+  .trail-mark .pt { width: 18px; height: 18px; border-radius: 50%; background: var(--cloud); border: 3px solid var(--rule); margin: 0 auto; }
+  .trail-mark.done .pt { background: var(--coral); border-color: var(--coral); }
+  .trail-mark .lbl { font-family: var(--font-mono); font-size: .64rem; color: var(--ink-dim); margin-top: 22px; white-space: nowrap; }
+
+  .pace-badge { flex-shrink: 0; text-align: center; position: relative; z-index: 1; }
+  .pace-badge .cap { font-family: var(--font-display); font-size: .78rem; font-weight: bold; color: var(--coral); margin-top: .5rem; }
+
+  /* guides */
+  .coach-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+  .coach-card { display: flex; flex-direction: column; gap: .35rem; }
+  .coach-card .name { font-family: var(--font-display); font-weight: bold; font-size: 1rem; }
+  .coach-card .spec { font-size: .82rem; color: var(--ink-dim); }
+  .coach-card .rate { font-family: var(--font-mono); font-size: .85rem; margin-top: .3rem; color: var(--ink); }
+  .plan-row { display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; }
+  .plan-card { flex: 1; min-width: 220px; }
+  .plan-card.guided { border: 2px solid var(--coral); }
+  .plan-card h3 { font-size: 1.1rem; }
+  .plan-price { font-family: var(--font-mono); font-size: 1.7rem; margin: .6rem 0; }
+</style>
+
+<div id="gate" class="center-stage">
+  <div class="blob" style="width:260px; height:260px; background:var(--coral); top:-60px; left:-60px;"></div>
+  <div class="blob" style="width:220px; height:220px; background:var(--peri); bottom:-40px; right:-40px; animation-delay:-8s;"></div>
+  <div class="blob" style="width:160px; height:160px; background:var(--butter); bottom:10%; left:5%; animation-delay:-15s;"></div>
+  <div class="card survey-card">
+    <p class="eyebrow">JUST FOUR QUESTIONS</p>
+    <h1 style="font-size: 1.7rem; margin-top:.5rem;">Let's find your next adventure 🎉</h1>
+    <p style="color:var(--ink-dim); margin-top:.6rem;">No wrong answers here — just tell us a bit about you and we'll match you with a fun challenge and some new friends nearby.</p>
+
+    <div class="q">
+      <span class="q-label">Where do you feel a little nervous (in a good way)?</span>
+      <div class="tile-group" id="q-category">
+        <button class="tile" data-value="physical">My body — physical stuff</button>
+        <button class="tile" data-value="social">Other people — social stuff</button>
+        <button class="tile" data-value="mental">Being seen — speaking, performing</button>
+      </div>
+    </div>
+
+    <div class="q">
+      <span class="q-label">How much time feels doable each week?</span>
+      <div class="tile-group" id="q-commitment">
+        <button class="tile" data-value="low">A little (under 2 hrs)</button>
+        <button class="tile" data-value="med">Some (2&ndash;5 hrs)</button>
+        <button class="tile" data-value="high">A lot (5+ hrs)</button>
+      </div>
+    </div>
+
+    <div class="q">
+      <label for="zip-input">Your ZIP code, so we can find your crew nearby</label>
+      <input type="text" id="zip-input" placeholder="94610" inputmode="numeric" maxlength="5" />
+    </div>
+
+    <div class="q">
+      <label for="name-input">What should we call you?</label>
+      <input type="text" id="name-input" placeholder="e.g. Jordan" autocomplete="off" />
+    </div>
+
+    <button class="btn" id="submit-survey" style="margin-top:1.5rem; width:100%;" disabled>Find my challenge</button>
+  </div>
+</div>
+
+<div class="app-shell" id="app-shell" style="display:none;">
+  <div class="top-bar">
+    <div class="brandline"><span class="mark">Threshold 🌤️</span><span class="sub">your next adventure, with company</span></div>
+  </div>
+  <nav class="pill-nav">
+    <button class="pill" data-view="trailhead">Your Challenge</button>
+    <button class="pill" data-view="map">Your Crew</button>
+    <button class="pill" data-view="chat">Chat</button>
+    <button class="pill" data-view="waypoints">Progress</button>
+    <button class="pill" data-view="guides">Coaches</button>
+  </nav>
+
+  <main class="stage">
+
+    <section class="view" id="view-trailhead" style="position:relative; overflow:hidden;">
+      <div class="blob" style="width:200px; height:200px; background:var(--butter); top:-30px; right:10%;"></div>
+      <p class="eyebrow">YOUR CHALLENGE</p>
+      <div class="trailhead-grid" style="margin-top:.75rem;">
+        <div>
+          <h1 style="font-size: clamp(1.8rem, 4vw, 2.5rem);" id="th-title">&mdash;</h1>
+          <p style="color:var(--ink-dim); margin-top:.5rem;" id="th-source">&mdash;</p>
+
+          <div class="stat-grid">
+            <div class="stat"><div class="n" id="th-target">&mdash;</div><div class="l" id="th-unit">target</div></div>
+            <div class="stat"><div class="n" id="th-days">&mdash;</div><div class="l">days to go</div></div>
+            <div class="stat"><div class="n" id="th-cohort-size">&mdash;</div><div class="l">people with you</div></div>
+          </div>
+
+          <p style="color:var(--ink); max-width:56ch;">This one's matched from your survey, not picked by you — if it feels like a stretch, that's kind of the fun part. And you won't be doing it alone.</p>
+        </div>
+
+        <div class="pace-badge">
+          <svg width="120" height="120" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="46" fill="none" stroke="var(--rule)" stroke-width="10"/>
+            <circle cx="50" cy="50" r="46" fill="none" stroke="var(--peri)" stroke-width="1.5" stroke-dasharray="2 6"/>
+            <line id="needle" x1="50" y1="50" x2="50" y2="16" stroke="var(--coral)" stroke-width="4" stroke-linecap="round" transform="rotate(0 50 50)"/>
+            <circle cx="50" cy="50" r="6" fill="var(--coral)"/>
+          </svg>
+          <div class="cap" id="th-tier">&mdash;</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-map">
+      <p class="eyebrow">YOUR CREW</p>
+      <h1 style="font-size:1.7rem; margin-top:.5rem;">People near <span id="map-zip">&mdash;</span> doing this with you.</h1>
+      <p style="color:var(--ink-dim); margin-top:.4rem;">Say hi — everyone here is figuring it out too.</p>
+      <div class="map-wrap" style="margin-top:1.75rem;">
+        <div class="cohort-map" id="cohort-map"></div>
+        <div class="roster-mini" id="roster-mini"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-chat">
+      <p class="eyebrow">CHAT</p>
+      <h1 style="font-size:1.7rem; margin-top:.5rem;">Your crew's group chat.</h1>
+      <div class="card" style="margin-top:1.5rem;">
+        <div class="chat-flow" id="chat-flow"></div>
+        <div class="composer">
+          <input type="text" id="chat-input" placeholder="Say something nice, or just say hi 👋" />
+          <button class="btn" id="chat-send">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-waypoints">
+      <p class="eyebrow">PROGRESS</p>
+      <h1 style="font-size:1.7rem; margin-top:.5rem;" id="wp-title">Your progress.</h1>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="n" id="wp-progress">0</div><div class="l" id="wp-progress-label">logged</div></div>
+        <div class="stat"><div class="n" id="wp-pct">0%</div><div class="l">of the way there</div></div>
+        <div class="stat"><div class="n" id="wp-days">&mdash;</div><div class="l">days to go</div></div>
+      </div>
+
+      <div class="card" style="margin-top:1rem;">
+        <label for="log-input" style="margin-bottom:.5rem;">Add today's progress</label>
+        <div style="display:flex; gap:.6rem;">
+          <input type="text" id="log-input" placeholder="e.g. 3" inputmode="decimal" />
+          <button class="btn ghost" id="log-btn">Add it</button>
+        </div>
+
+        <div style="margin-top:2.5rem; padding:0 10px;">
+          <div class="trail-marks" id="trail-marks"></div>
+          <div class="trail-line"><div class="trail-fill" id="trail-fill"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-guides">
+      <p class="eyebrow">COACHES</p>
+      <h1 style="font-size:1.7rem; margin-top:.5rem;">Want a little extra support?</h1>
+      <p style="color:var(--ink-dim); margin-top:.5rem; max-width:60ch;">Bring in a coach who's matched to your kind of challenge — totally optional, just there if you want it.</p>
+
+      <div class="coach-grid" id="coach-grid"></div>
+
+      <div class="plan-row">
+        <div class="card plan-card">
+          <h3>Just Me &amp; My Crew</h3>
+          <div class="plan-price">Free</div>
+          <p style="color:var(--ink-dim); font-size:.85rem;">Your challenge, your crew, the chat, the whole vibe.</p>
+        </div>
+        <div class="card plan-card guided">
+          <h3>Me + a Coach</h3>
+          <div class="plan-price">$39<span style="font-size:.9rem; color:var(--ink-dim);">/mo</span></div>
+          <p style="color:var(--ink-dim); font-size:.85rem;">Everything above, plus regular 1:1 check-ins with your coach.</p>
+          <button class="btn" style="margin-top:.75rem;">Find me a coach</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const STORAGE_KEY = "threshold_state_v2";
+
+  const CHALLENGES = {
+    "physical|low":  { title: "Bike 500 Miles This Year",        unit: "miles",   target: 500,  tier: 1 },
+    "physical|med":  { title: "Bike 500 Miles This Year",        unit: "miles",   target: 500,  tier: 2 },
+    "physical|high": { title: "Run a Marathon",                  unit: "miles",   target: 26.2, tier: 3 },
+    "social|low":    { title: "Attend 12 Networking Events",     unit: "events",  target: 12,   tier: 1 },
+    "social|med":    { title: "Attend 12 Networking Events",     unit: "events",  target: 12,   tier: 2 },
+    "social|high":   { title: "Perform Stand-Up Comedy 6 Times", unit: "sets",    target: 6,    tier: 3 },
+    "mental|low":    { title: "Join a Book Club for 12 Sessions",unit: "sessions",target: 12,   tier: 1 },
+    "mental|med":    { title: "Join a Book Club for 12 Sessions",unit: "sessions",target: 12,   tier: 2 },
+    "mental|high":   { title: "Speak at One Public Conference",  unit: "talks",   target: 1,    tier: 3 }
+  };
+  const PACE_LABELS = { 1: "Chill Pace", 2: "Steady Pace", 3: "Big Leap" };
+
+  const NAMES = ["Elena Cho", "Marcus Bell", "Priya Deshmukh", "Andre Silva", "Jasmine Cole", "Ben Ostrowski", "Tara Lindgren", "Kofi Mensah"];
+  const AVATAR_COLORS = ["var(--av-1)", "var(--av-2)", "var(--av-3)", "var(--av-4)", "var(--av-5)"];
+  function avatarColor(i) { return AVATAR_COLORS[i % AVATAR_COLORS.length]; }
+
+  function loadState() { try { const r = localStorage.getItem(STORAGE_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+  function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  function seededRand(seed) { let x = Math.sin(seed) * 10000; return x - Math.floor(x); }
+
+  function defaultState() {
+    const cohort = NAMES.map((name, i) => ({
+      name,
+      distance: +(seededRand(i + 1) * 6 + 0.3).toFixed(1),
+      angle: seededRand(i + 20) * 360,
+      color: i
+    }));
+    return {
+      userName: "", category: "", commitment: "", zip: "",
+      challenge: null, progress: 0,
+      cohort,
+      chat: [
+        { id: "c1", name: "Elena Cho", text: "Anyone else's legs still sore from Sunday? 😅", mine: false, color: 0 },
+        { id: "c2", name: "Marcus Bell", text: "Every single day. Worth it though!", mine: false, color: 1 },
+        { id: "s1", scout: true, name: "Scout", text: "Found something fun nearby: Sunday Fun Run 5K — Apr 12, Lake Merritt. Wanna go together?", rsvps: 3, joined: false },
+        { id: "c3", name: "Priya Deshmukh", text: "I'm in if a few of us go together!", mine: false, color: 2 }
+      ]
+    };
+  }
+
+  let state = loadState() || defaultState();
+
+  function daysToDeadline() {
+    const now = new Date();
+    let deadline = new Date(now.getFullYear(), 11, 31);
+    if (now > deadline) deadline = new Date(now.getFullYear() + 1, 11, 31);
+    return Math.max(0, Math.ceil((deadline - now) / 86400000));
+  }
+
+  // ---------- gate / survey ----------
+  const gate = document.getElementById("gate");
+  const appShell = document.getElementById("app-shell");
+  const submitBtn = document.getElementById("submit-survey");
+
+  function wireTiles(groupId, key) {
+    document.querySelectorAll("#" + groupId + " .tile").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#" + groupId + " .tile").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        state[key] = btn.dataset.value;
+        checkSurveyComplete();
+      });
+    });
+  }
+  wireTiles("q-category", "category");
+  wireTiles("q-commitment", "commitment");
+
+  const zipInput = document.getElementById("zip-input");
+  const nameInput = document.getElementById("name-input");
+  zipInput.addEventListener("input", checkSurveyComplete);
+  nameInput.addEventListener("input", checkSurveyComplete);
+
+  function checkSurveyComplete() {
+    submitBtn.disabled = !(state.category && state.commitment && zipInput.value.trim() && nameInput.value.trim());
+  }
+
+  submitBtn.addEventListener("click", () => {
+    state.userName = nameInput.value.trim();
+    state.zip = zipInput.value.trim();
+    const key = state.category + "|" + state.commitment;
+    state.challenge = CHALLENGES[key] || CHALLENGES["physical|med"];
+    saveState();
+    enterApp();
+  });
+
+  function enterApp() {
+    gate.style.display = "none";
+    appShell.style.display = "flex";
+    renderAll();
+    showView("trailhead");
+  }
+
+  // ---------- nav ----------
+  const tabs = document.querySelectorAll(".pill");
+  function showView(name) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-" + name).classList.add("active");
+    tabs.forEach(t => t.classList.toggle("active", t.dataset.view === name));
+  }
+  tabs.forEach(t => t.addEventListener("click", () => showView(t.dataset.view)));
+
+  // ---------- trailhead ----------
+  function renderTrailhead() {
+    const c = state.challenge;
+    document.getElementById("th-title").textContent = c.title;
+    document.getElementById("th-source").textContent = "Matched from your survey: " + capitalize(state.category) + " stuff · " + commitmentLabel(state.commitment);
+    document.getElementById("th-target").textContent = c.target;
+    document.getElementById("th-unit").textContent = c.unit;
+    document.getElementById("th-days").textContent = daysToDeadline();
+    document.getElementById("th-cohort-size").textContent = state.cohort.length;
+    document.getElementById("th-tier").textContent = PACE_LABELS[c.tier];
+    const deg = c.tier === 1 ? -55 : c.tier === 2 ? 0 : 55;
+    document.getElementById("needle").setAttribute("transform", "rotate(" + deg + " 50 50)");
+  }
+  function capitalize(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
+  function commitmentLabel(c) { return c === "low" ? "a little time" : c === "med" ? "some time" : "a lot of time"; }
+
+  // ---------- cohort map ----------
+  function renderMap() {
+    document.getElementById("map-zip").textContent = state.zip;
+    const map = document.getElementById("cohort-map");
+    map.innerHTML = "";
+    [[260, "5 mi"], [170, "3 mi"], [80, "1 mi"]].forEach(([size, label]) => {
+      const ring = document.createElement("div");
+      ring.className = "ring";
+      ring.style.width = size + "px";
+      ring.style.height = size + "px";
+      map.appendChild(ring);
+      const lbl = document.createElement("div");
+      lbl.className = "ring-label";
+      lbl.textContent = label;
+      lbl.style.left = "calc(50% + " + (size / 2 + 4) + "px)";
+      lbl.style.top = "50%";
+      map.appendChild(lbl);
+    });
+    const you = document.createElement("div");
+    you.className = "dot you";
+    you.style.left = "50%"; you.style.top = "50%";
+    you.textContent = "YOU";
+    you.title = state.userName;
+    map.appendChild(you);
+
+    state.cohort.forEach(m => {
+      const r = Math.min(m.distance / 6, 1) * 130;
+      const rad = (m.angle * Math.PI) / 180;
+      const x = 140 + r * Math.cos(rad);
+      const y = 140 + r * Math.sin(rad);
+      const dot = document.createElement("div");
+      dot.className = "dot";
+      dot.style.left = x + "px"; dot.style.top = y + "px";
+      dot.style.background = avatarColor(m.color);
+      dot.textContent = m.name.split(" ").map(w => w[0]).join("");
+      dot.title = m.name + " · " + m.distance + " mi away";
+      map.appendChild(dot);
+    });
+
+    const roster = document.getElementById("roster-mini");
+    roster.innerHTML = state.cohort
+      .slice().sort((a, b) => a.distance - b.distance)
+      .map(m => `<div class="row"><div class="mini-dot" style="background:${avatarColor(m.color)}">${m.name.split(" ").map(w => w[0]).join("")}</div><span>${m.name}</span><span class="dist">${m.distance} mi</span></div>`)
+      .join("");
+  }
+
+  // ---------- chat ----------
+  function renderChat() {
+    const flow = document.getElementById("chat-flow");
+    flow.innerHTML = state.chat.map(m => {
+      if (m.scout) {
+        return `
+          <div class="scout">
+            <div class="msg-name">\u{1F31E} Scout</div>
+            <div>${m.text}</div>
+            <button class="rsvp-btn ${m.joined ? "joined" : ""}" data-id="${m.id}">${m.joined ? "You're in ✓" : "I'm in (" + m.rsvps + ")"}</button>
+          </div>`;
+      }
+      const initials = m.mine ? "You" : m.name.split(" ").map(w => w[0]).join("");
+      const bg = m.mine ? "var(--coral)" : avatarColor(m.color || 0);
+      return `
+        <div class="msg ${m.mine ? "you" : "them"}">
+          <div class="msg-avatar" style="background:${bg}; color:${m.mine ? "#fff" : "var(--ink)"};">${initials}</div>
+          <div class="msg-body">
+            <div class="msg-name">${m.mine ? "You" : m.name}</div>
+            <div class="msg-bubble">${m.text}</div>
+          </div>
+        </div>`;
+    }).join("");
+    flow.querySelectorAll(".rsvp-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const msg = state.chat.find(m => m.id === btn.dataset.id);
+        if (!msg.joined) { msg.joined = true; msg.rsvps++; saveState(); renderChat(); }
+      });
+    });
+    flow.scrollTop = flow.scrollHeight;
+  }
+  document.getElementById("chat-send").addEventListener("click", sendChat);
+  document.getElementById("chat-input").addEventListener("keydown", e => { if (e.key === "Enter") sendChat(); });
+  function sendChat() {
+    const input = document.getElementById("chat-input");
+    const text = input.value.trim();
+    if (!text) return;
+    state.chat.push({ id: "u" + Date.now(), name: state.userName, text, mine: true });
+    input.value = "";
+    saveState();
+    renderChat();
+  }
+
+  // ---------- waypoints ----------
+  function renderWaypoints() {
+    const c = state.challenge;
+    document.getElementById("wp-title").textContent = state.userName + "'s progress.";
+    document.getElementById("wp-progress").textContent = state.progress;
+    document.getElementById("wp-progress-label").textContent = c.unit + " logged";
+    const pct = Math.min(100, Math.round((state.progress / c.target) * 100));
+    document.getElementById("wp-pct").textContent = pct + "%";
+    document.getElementById("wp-days").textContent = daysToDeadline();
+    document.getElementById("trail-fill").style.width = pct + "%";
+
+    const marksCount = 4;
+    const marks = document.getElementById("trail-marks");
+    marks.innerHTML = "";
+    for (let i = 1; i <= marksCount; i++) {
+      const at = (c.target / marksCount) * i;
+      const leftPct = (i / marksCount) * 100;
+      const done = state.progress >= at;
+      const el = document.createElement("div");
+      el.className = "trail-mark" + (done ? " done" : "");
+      el.style.left = leftPct + "%";
+      el.innerHTML = `<div class="pt"></div><div class="lbl">${at % 1 === 0 ? at : at.toFixed(1)} ${c.unit}</div>`;
+      marks.appendChild(el);
+    }
+  }
+  document.getElementById("log-btn").addEventListener("click", () => {
+    const input = document.getElementById("log-input");
+    const v = parseFloat(input.value);
+    if (!v || v <= 0) { input.focus(); return; }
+    state.progress = +(state.progress + v).toFixed(1);
+    input.value = "";
+    saveState();
+    renderWaypoints();
+  });
+
+  // ---------- guides ----------
+  const COACHES = {
+    physical: [{ name: "Dana Whitfield", spec: "Distance running coach", rate: "$60/session" }, { name: "Omar Reyes", spec: "Cycling & endurance coach", rate: "$50/session" }],
+    social: [{ name: "Leah Marchetti", spec: "Networking & connection coach", rate: "$45/session" }],
+    mental: [{ name: "Sam Okafor", spec: "Public speaking & stand-up coach", rate: "$55/session" }]
+  };
+  function renderGuides() {
+    const list = COACHES[state.category] || COACHES.physical;
+    document.getElementById("coach-grid").innerHTML = list.map(c => `
+      <div class="card coach-card">
+        <div class="name">${c.name}</div>
+        <div class="spec">${c.spec}</div>
+        <div class="rate">${c.rate}</div>
+        <button class="btn ghost" style="margin-top:.5rem; align-self:flex-start;">View profile</button>
+      </div>
+    `).join("");
+  }
+
+  function renderAll() {
+    renderTrailhead();
+    renderMap();
+    renderChat();
+    renderWaypoints();
+    renderGuides();
+  }
+
+  if (state.userName && state.challenge) {
+    nameInput.value = state.userName;
+    zipInput.value = state.zip;
+    enterApp();
+  }
+})();
+</script>
